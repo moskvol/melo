@@ -1,0 +1,47 @@
+name: Expressive preview checks (no deployment)
+on:
+  push:
+    branches: [expressive-edition]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: expressive-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Production build (offline preview only)
+        env:
+          VITE_BASE_PATH: /melo/
+          VITE_UI_KIT: '1'
+        run: npm run build
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/melo-browser" --no-save playwright@1.58.2
+          "$RUNNER_TEMP/melo-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser smoke tests
+        run: |
+          npm exec vite preview -- --host 127.0.0.1 --port 4173 > /tmp/melo-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/melo/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/melo-browser/node_modules" node scripts/expressive-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expressive-ui-screenshots
+          path: expressive-screenshots/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: expressive-preview-dist
+          path: dist/
