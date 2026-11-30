@@ -8,7 +8,7 @@ import { applyPalette, validMode, validSeed } from './design/tokens'
 import { avatarUrl, configured, date, db, displayName, errorText, initials, loadChats, loadMessages, loadReactions, searchProfiles, time, uploadAvatar, uploadChatFile } from './lib'
 import type { Chat, Message, Profile, Reaction } from './lib'
 
-import { parseRoute, pageHash, chatHash, channelHash, usernameHash, inviteHash, writeHash } from './routes'
+import { isLandingLocation, parseRoute, pageHash, chatHash, channelHash, usernameHash, inviteHash, writeHash } from './routes'
 import type { Page } from './routes'
 import { Studio, Reports, BanEditor, StickerPicker, StickerMessage, reportTarget } from './Extras'
 import { SecurityGate, SecuritySettings } from './Security'
@@ -274,6 +274,7 @@ function App() {
     const client=db,uid=user.id;let live=true,initial=true
     const apply=async()=>{
       const hash=location.hash;const first=initial;initial=false
+      if(!first&&isLandingLocation(hash,location.search)){routeVersion.current++;return}
       const version=++routeVersion.current,route=parseRoute(hash)
       const current=()=>live&&routeVersion.current===version&&location.hash===hash
       const fail=(message:string)=>{if(!current())return;setError(message);showPage('chats');writeHash(pageHash('chats'),true)}
