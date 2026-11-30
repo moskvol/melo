@@ -64,7 +64,8 @@ function Avatar({ name, path, size = 48, group = false }: { name: string; path?:
   </div>
 }
 function Auth({ onNotice, recovery = false, onRecoveryDone }: { onNotice: (s: string) => void; recovery?: boolean; onRecoveryDone?: () => void }) {
-  const [mode, setMode] = useState<AuthMode>(recovery ? 'update' : 'login')
+  const [mode, setMode] = useState<AuthMode>(recovery?'update':location.hash==='#/register'?'register':'login')
+  useEffect(()=>{const sync=()=>{if(!recovery&&['#/login','#/register'].includes(location.hash)){setMode(location.hash==='#/register'?'register':'login');setError('')}};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync)},[recovery])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -112,7 +113,7 @@ function Auth({ onNotice, recovery = false, onRecoveryDone }: { onNotice: (s: st
   }
   return <div className="auth-page"><div className="auth-art"><div className="brand-mark"><Icon name="chat_bubble" size={32} filled /></div><h1>Ближе,<br/>чем кажется.</h1><p>Добро пожаловать в Melo. Место для разговоров, которые важны.</p><div className="art-bubbles"><span>Привет! 👋</span><span>Как твой день?</span><span>Лучше, когда мы на связи 💜</span></div></div>
     <motion.div className="auth-card" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 210, damping: 22 }}>
-      <div className="mobile-logo"><div className="brand-mark"><Icon name="chat_bubble" size={28} filled /></div><b>Melo</b></div>
+      <a className="auth-home" href="#/"><Icon name="arrow_back" size={18}/> На главную</a><div className="mobile-logo"><div className="brand-mark"><Icon name="chat_bubble" size={28} filled /></div><b>Melo</b></div>
       <h2>{mode === 'register' ? 'Создать аккаунт' : mode === 'reset' ? 'Восстановить пароль' : mode === 'update' ? 'Новый пароль' : mode === 'otp' ? 'Вход по коду' : verifying ? 'Введите код' : 'С возвращением'}</h2>
       <p className="muted">{mode === 'register' ? 'Начните общение за пару минут' : mode === 'reset' ? 'Отправим ссылку на вашу почту' : mode === 'update' ? 'Придумайте новый надёжный пароль' : mode === 'otp' ? 'Пришлём одноразовый код на вашу почту' : verifying ? `Введите код из письма, отправленного на ${email}` : 'Продолжим с того места, где остановились'}</p>
       <form onSubmit={submit} className="auth-form">
@@ -123,7 +124,7 @@ function Auth({ onNotice, recovery = false, onRecoveryDone }: { onNotice: (s: st
         {error && <div className="error" role="alert">{error}</div>}
         <Button type="submit" className="primary full" disabled={busy}>{busy ? 'Подождите…' : mode === 'register' ? 'Создать аккаунт' : mode === 'reset' ? 'Отправить ссылку' : mode === 'update' ? 'Сохранить пароль' : mode === 'otp' ? 'Отправить код' : verifying ? 'Подтвердить код' : 'Войти'}<Icon name="arrow_forward" /></Button>
       </form>
-      <div className="auth-links">{verifying && <button disabled={busy || resendCooldown > 0} onClick={resendCode}>{resendCooldown > 0 ? `Отправить код повторно через ${resendCooldown} сек.` : 'Отправить код повторно'}</button>}{mode === 'login' ? <><button onClick={() => setMode('otp')}>Войти по коду из письма</button><button onClick={() => setMode('reset')}>Забыли пароль?</button><span>Нет аккаунта? <button onClick={() => setMode('register')}>Регистрация</button></span></> : <button onClick={() => { setError(''); setMode('login') }}>Вернуться ко входу</button>}</div>
+      <div className="auth-links">{verifying && <button disabled={busy || resendCooldown > 0} onClick={resendCode}>{resendCooldown > 0 ? `Отправить код повторно через ${resendCooldown} сек.` : 'Отправить код повторно'}</button>}{mode === 'login' ? <><button onClick={() => setMode('otp')}>Войти по коду из письма</button><button onClick={() => setMode('reset')}>Забыли пароль?</button><span>Нет аккаунта? <a href="#/register">Регистрация</a></span></> : <button onClick={() => { setError(''); setMode('login');if(location.hash==='#/register')writeHash('#/login') }}>Вернуться ко входу</button>}</div>
     </motion.div>
   </div>
 }
@@ -278,7 +279,7 @@ function App() {
       const fail=(message:string)=>{if(!current())return;setError(message);showPage('chats');writeHash(pageHash('chats'),true)}
       if(route.kind==='auth')return
       if(route.kind==='username'){if(first)showPage('chats');return}
-      if(route.kind==='page'){showPage(route.page);if(!hash||hash==='#'||hash==='#/')writeHash(pageHash(route.page),true);return}
+      if(route.kind==='page'){showPage(route.page);if(!hash||hash==='#'||hash==='#/'||['#/login','#/register','#/app'].includes(hash))writeHash(pageHash(route.page),true);return}
       if(route.kind==='unknown'){fail('Страница не найдена');return}
       showPage('chats')
       try{
