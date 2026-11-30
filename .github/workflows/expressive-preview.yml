@@ -24,15 +24,20 @@ jobs:
         env:
           VITE_BASE_PATH: /melo/
           VITE_UI_KIT: '1'
+          VITE_SUPABASE_URL: https://melo-preview.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: preview-only-not-a-real-key
         run: npm run build
       - name: Install isolated browser test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/melo-browser" --no-save playwright@1.58.2
           "$RUNNER_TEMP/melo-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Browser smoke tests
+        env:
+          VITE_BASE_PATH: /melo/
         run: |
           npm exec vite preview -- --host 127.0.0.1 --port 4173 > /tmp/melo-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/melo/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4173/melo/ >/dev/null
           NODE_PATH="$RUNNER_TEMP/melo-browser/node_modules" node scripts/expressive-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
