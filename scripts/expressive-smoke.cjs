@@ -7,7 +7,8 @@ const fs=require('node:fs')
  try{
  for(const width of [320,390,768,1024,1440,2560]){
  const page=await browser.newPage({viewport:{width,height:width<768?844:960},reducedMotion:'reduce'})
- const errors=[];page.on('pageerror',e=>errors.push(e.message))
+ const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR:',e.message)});page.on('requestfailed',r=>console.log('REQUEST FAILED:',r.url(),r.failure()?.errorText));page.on('response',r=>{if(r.status()>=400&&r.url().includes('127.0.0.1'))console.error('HTTP ERROR',r.status(),r.url())});
+ try{
  await page.goto('http://127.0.0.1:4173/melo/?ui-kit=1',{waitUntil:'domcontentloaded'})
  await page.getByRole('main',{name:'Melo UI Kit'}).waitFor()
  await page.getByRole('button',{name:'AMOLED',exact:true}).click()
@@ -32,7 +33,18 @@ const fs=require('node:fs')
  assert.deepEqual(errors,[],'Runtime errors at '+width)
  await page.screenshot({path:'expressive-screenshots/kit-'+width+'.png',fullPage:true,animations:'disabled'})
  console.log('PASS UI kit '+width+'px')
- await page.close()
+ await page.goto('http://127.0.0.1:4173/melo/#/chats',{waitUntil:'domcontentloaded'})
+ await page.getByRole('heading',{name:'С возвращением'}).waitFor()
+ await page.getByRole('button',{name:'Регистрация',exact:true}).click()
+ await page.getByRole('heading',{name:'Создать аккаунт'}).waitFor()
+ await page.getByRole('button',{name:'Вернуться ко входу',exact:true}).click()
+ await page.getByRole('button',{name:'Войти по коду из письма',exact:true}).click()
+ await page.getByRole('heading',{name:'Вход по коду'}).waitFor()
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
+ assert.deepEqual(errors,[])
+ await page.screenshot({path:'expressive-screenshots/auth-'+width+'.png',fullPage:true,animations:'disabled'})
+ console.log('PASS auth UI '+width+'px')
+ }catch(e){console.error('BODY:',(await page.locator('body').innerText().catch(()=>'' )).slice(0,1200));await page.screenshot({path:'expressive-screenshots/failure-'+width+'.png',fullPage:true}).catch(()=>{});throw e}finally{await page.close()}
  }
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})
