@@ -1,5 +1,8 @@
 name: Melo Android signed release
 on:
+  push:
+    branches: [android-edition]
+    paths: ['.github/workflows/android-release.yml']
   workflow_dispatch:
     inputs:
       version_name:
@@ -11,16 +14,19 @@ on:
         required: true
         default: '1'
 permissions:
-  contents: read
+  contents: write
 jobs:
   release:
+    concurrency:
+      group: melo-android-release
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     environment: android-release
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      MELO_VERSION_NAME: ${{ inputs.version_name }}
-      MELO_VERSION_CODE: ${{ inputs.version_code }}
+      MELO_VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+      MELO_VERSION_CODE: ${{ inputs.version_code || '1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +37,22 @@ jobs:
         run: |
           [[ "$MELO_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$MELO_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+      - name: Check release configuration
+        env:
+          KEYSTORE: ${{ secrets.MELO_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MELO_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MELO_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MELO_KEY_PASSWORD }}
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.MELO_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          missing=0
+          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD FIREBASE_ANDROID_CONFIG VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing release configuration: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
       - run: npm ci
       - run: npm run typecheck && npm test && npm run test:fcm
       - run: npm run android:sync
@@ -65,6 +87,10 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk Melo-release.apk
           cp android/app/build/outputs/bundle/release/app-release.aab Melo-release.aab
           sha256sum Melo-release.apk Melo-release.aab > SHA256SUMS.txt
+      - name: Verify APK signature and identity
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Melo-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Melo-release.apk | grep -F "package: name='space.moskvol.melo' versionCode='$MELO_VERSION_CODE' versionName='$MELO_VERSION_NAME'"
       - uses: actions/upload-artifact@v4
         with:
           name: Melo-Android-Expressive-${{ inputs.version_name }}
@@ -73,6 +99,16 @@ jobs:
             Melo-release.aab
             SHA256SUMS.txt
           if-no-files-found: error
+      - name: Publish verified Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-v$MELO_VERSION_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release already exists; choose a new version."
+            exit 1
+          fi
+          gh release create "$tag" Melo-release.apk Melo-release.aab SHA256SUMS.txt --target "$GITHUB_SHA" --title "Melo Android — Expressive Edition $MELO_VERSION_NAME" --notes "Signed Android release. Android 7.0+. Automated build and signature checks completed. Real-device and push delivery testing are not confirmed." --latest
       - name: Remove signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/melo-release.jks" android/app/google-services.json
