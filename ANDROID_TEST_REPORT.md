@@ -8,6 +8,7 @@ Firebase-конфигурация и release-ключ владельца не п
 
 | Проверка | Результат |
 |---|---|
+| GitHub Actions debug | Успешно: run 46422487485, commit 01e96d8 |
 | TypeScript `npm run typecheck` | Успешно |
 | `npm test` | 15 тестов, 5 файлов, успешно |
 | `npm run test:fcm` | Изолированный PostgreSQL/PGlite: успешно |
@@ -18,6 +19,7 @@ Firebase-конфигурация и release-ключ владельца не п
 | Native WebView | `https://localhost`, платформа Android, 0 service workers |
 | Keystore | Синтетическое значение записано, прочитано и удалено; plaintext отсутствует в SharedPreferences XML |
 | UI входа, регистрации, OTP | Навигация и формы проверены, данные авторизации не отправлялись |
+| Recovery UI | Событие recovery переводит уже открытый экран входа в форму нового пароля; реальный обмен ссылкой не проверен |
 | Экранная клавиатура | Реальная Android IME показана; dumpsys подтвердил `mInputShown=true`, есть нативный скриншот |
 | Системная «Назад» | Закрытие IME проверено; ветви чата/диалогов без тестового аккаунта не проверены |
 | Сворачивание/возврат | Native события inactive/active получены; dataset background меняется, приложение восстанавливается |
@@ -75,3 +77,22 @@ SQL-тест проверяет MFA и принадлежность живой �
 - Переход между локальным и CI debug APK может потребовать удаления прежней сборки из-за разных debug-ключей.
 - Дополнительные нативные Compose-экраны не создавались: Expressive-компоненты существующего React-приложения
   работают с Android bridge, системными панелями и вводом. Экспериментальные Compose API не используются.
+
+## Артефакты и проверка подписи
+
+- Ветка: https://github.com/moskvol/melo/tree/android-edition
+- Успешный запуск CI: https://github.com/moskvol/melo/actions/runs/46422487485
+- Артефакт `Melo-debug`: https://github.com/moskvol/melo/actions/runs/46422487485/artifacts/15379373262
+  (доступен до 30 декабря 2026, для скачивания GitHub может потребовать вход).
+- CI повторно выполнил npm ci, TypeScript, 15 unit-тестов, SQL-тест, native Vite build/sync,
+  установку JDK/SDK, Gradle и загрузку APK. Первый запуск упал на удалённом SDK-пакете `tools`;
+  workflow исправлен на `platform-tools`, повторный запуск успешен.
+- Локальный APK: версия 1.0.0, versionCode 1, min SDK 24, target/compile SDK 36.
+- `apksigner verify --verbose`: подпись APK Signature Scheme v2 действительна.
+- SHA-256 локального `Melo-debug.apk`:
+  `eb1d0a50157f639d5db3a8dfe2f62646647fb98acb7ffd565c6276930cfd6579`.
+  CI APK подписан debug-ключом CI и имеет другой хэш/сертификат.
+
+В комплекте: исходники ZIP, `melo-android.patch`, `CHANGED_FILES.txt`, `SHA256SUMS.txt`,
+`ANDROID.md` и скриншоты проверок. Архив исходников не содержит .env.local,
+google-services.json, signing keys, node_modules или локальный Android SDK.
