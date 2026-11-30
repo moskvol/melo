@@ -1,7 +1,7 @@
 name: Landing preview checks (no deployment)
 on:
   push:
-    branches: [landing-edition]
+    branches: [landing-edition, android-download]
   workflow_dispatch:
 permissions:
   contents: read
