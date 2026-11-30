@@ -13,9 +13,10 @@ export function palette(seed:string,dark:boolean,amoled=false){
 export function applyPalette(seed:string,mode:string){
  const root=document.documentElement,dark=mode==='dark'||mode==='amoled'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)
  root.dataset.theme=validMode(mode);root.dataset.colorMode=dark?'dark':'light';root.style.colorScheme=dark?'dark':'light'
- const tokens=palette(seed,dark,mode==='amoled')
+ const effectiveSeed=root.classList.contains('melo-android')&&localStorage.getItem('melo-dynamic-color')==='true'&&root.dataset.dynamicSeed?validSeed(root.dataset.dynamicSeed):seed
+ const tokens=palette(effectiveSeed,dark,mode==='amoled')
  for(const [role,value] of Object.entries(tokens))root.style.setProperty('--md-'+role,value)
- root.style.setProperty('--seed',validSeed(seed))
+ root.style.setProperty('--seed',validSeed(effectiveSeed))
  const meta=document.querySelector('meta[name="theme-color"]');meta?.setAttribute('content',tokens.surface)
 }
 export async function seedFromFile(file:File){

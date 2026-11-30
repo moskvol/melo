@@ -1,10 +1,13 @@
 import { useState,useEffect,useCallback } from 'react'
 import { db } from './lib'
+import { isAndroid } from './native/platform'
+import { NativePushSettings, disableNativePush } from './native/push'
 function err(e:unknown){return e&&typeof e==='object'&&'message' in e?String(e.message):String(e)}
 function vapidKey(value:string){const s=value.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))}
 async function registration(){const reg=await navigator.serviceWorker.getRegistration();if(reg?.active)return reg;return Promise.race([navigator.serviceWorker.ready,new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error('Service worker ещё не активен. Обновите страницу.')),8000))])}
-export async function disableDevicePush(){if(!db||!('serviceWorker' in navigator)||!('PushManager' in window))return;const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager.getSubscription();if(sub){await db.rpc('melo_push_unregister',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}
-export function PushSettings(){const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window.isSecureContext;
+export async function disableDevicePush(){if(isAndroid)return disableNativePush();if(!db||!('serviceWorker' in navigator)||!('PushManager' in window))return;const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager.getSubscription();if(sub){await db.rpc('melo_push_unregister',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}
+export function PushSettings(){return isAndroid?<NativePushSettings/>:<WebPushSettings/>}
+function WebPushSettings(){const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window.isSecureContext;
  const [enabled,setEnabled]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
  const check=useCallback(async()=>{if(!supported||!db)return;try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager.getSubscription();if(!sub){setEnabled(false);return}const {data,error}=await db.rpc('melo_push_registered',{p_endpoint:sub.endpoint});if(error)throw error;setEnabled(Boolean(data))}catch(e){setStatus(err(e))}},[supported]);
  useEffect(()=>{check()},[check]);

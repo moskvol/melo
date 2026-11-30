@@ -1,0 +1,19 @@
+html.melo-android { overscroll-behavior: none; }
+.melo-android #root { box-sizing: border-box; height: 100dvh; padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); padding-left: var(--safe-area-inset-left, 0px); padding-right: var(--safe-area-inset-right, 0px); }
+.melo-android .app-shell { height: 100%; }
+.melo-android button, .melo-android .icon-button { min-height: 48px; }
+.melo-android .bottom-nav { padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+.melo-android .dialog-backdrop { padding-top: var(--safe-area-inset-top, 0px); padding-bottom: var(--safe-area-inset-bottom, 0px); }
+.melo-android .setup { min-height: 100%; }
+html[data-background=true] *, html[data-system-motion=reduced] *, html[data-system-motion=reduced] *::before, html[data-system-motion=reduced] *::after { animation-play-state: paused !important; }
+html[data-system-motion=reduced] * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+
+:root { --type-body: 'Roboto Flex Variable', Roboto, Arial, sans-serif; --type-display: 'Roboto Flex Variable', Roboto, Arial, sans-serif; }
+.material-symbols-rounded { font-family: 'Material Symbols Rounded Variable'; font-style: normal; font-weight: normal; font-feature-settings: 'liga'; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; -webkit-font-smoothing: antialiased; }
+@media(max-width:760px) {
+ .melo-android .sidebar { height: calc(100dvh - var(--safe-area-inset-top, 0px) - 78px - var(--safe-area-inset-bottom, 0px)); }
+ .melo-android .conversation { height: calc(100dvh - var(--safe-area-inset-top, 0px)); }
+ .melo-android .bottom-nav { height: calc(70px + var(--safe-area-inset-bottom, 0px)); }
+ .melo-android .composer-area { padding-bottom: calc(8px + var(--safe-area-inset-bottom, 0px)); }
+ .melo-android .auth-page { min-height: 100%; height: 100%; overflow-y: auto; }
+}

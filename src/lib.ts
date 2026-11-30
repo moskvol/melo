@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
+import { isAndroid, authStorage } from './native/platform'
 
 export const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 export const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 export const configured = Boolean(url && key && !url.includes('YOUR_PROJECT'))
-export const db = configured ? createClient(url!, key!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null
+export const db = configured ? createClient(url!, key!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: !isAndroid, ...(isAndroid ? { storage: authStorage, flowType: 'pkce' as const } : {}) } }) : null
 
 export type Profile = {
   id: string; username: string; first_name: string; last_name: string; bio: string; avatar_path: string | null;

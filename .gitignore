@@ -5,3 +5,16 @@ dist/
 .supabase/
 *.log
 *.tsbuildinfo
+
+android/local.properties
+android/.gradle/
+android/**/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor*
+android/capacitor-cordova-android-plugins/
+android/app/google-services.json
+*.jks
+*.keystore
+keystore.properties
+expressive-screenshots/
+android-screenshots/

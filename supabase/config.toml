@@ -1,0 +1,3 @@
+[functions.melo-fcm]
+# Verified by the server-only, constant-time X-Melo-Worker-Key check.
+verify_jwt = false

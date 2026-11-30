@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   build: { rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom'], motion: ['motion/react'], supabase: ['@supabase/supabase-js'] } } } },
-  plugins: [react(), VitePWA({
+  plugins: [react(), ...(process.env.MELO_ANDROID === '1' ? [] : [VitePWA({
     registerType: 'autoUpdate',
     includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'melo-push-sw.js'],
     manifest: {
@@ -14,5 +14,5 @@ export default defineConfig({
       icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }]
     },
     workbox: { importScripts: ['melo-push-sw.js'], globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallback: 'index.html', navigateFallbackDenylist: [/\/api\//], runtimeCaching: [] }
-  })]
+  })])]
 })

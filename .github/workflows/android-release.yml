@@ -1,0 +1,76 @@
+name: Melo Android signed release
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (x.y.z)'
+        required: true
+        default: '1.0.0'
+      version_code:
+        description: 'Increasing positive Android build number'
+        required: true
+        default: '1'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    environment: android-release
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      MELO_VERSION_NAME: ${{ inputs.version_name }}
+      MELO_VERSION_CODE: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Validate version
+        run: |
+          [[ "$MELO_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$MELO_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+      - run: npm ci
+      - run: npm run typecheck && npm test && npm run test:fcm
+      - run: npm run android:sync
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Prepare signing and Firebase
+        env:
+          KEYSTORE: ${{ secrets.MELO_KEYSTORE_BASE64 }}
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.MELO_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$FIREBASE_ANDROID_CONFIG"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/melo-release.jks"
+          printf '%s' "$FIREBASE_ANDROID_CONFIG" | base64 --decode > android/app/google-services.json
+      - name: Signed APK and AAB
+        env:
+          MELO_KEYSTORE_PATH: ${{ runner.temp }}/melo-release.jks
+          MELO_KEYSTORE_PASSWORD: ${{ secrets.MELO_KEYSTORE_PASSWORD }}
+          MELO_KEY_ALIAS: ${{ secrets.MELO_KEY_ALIAS }}
+          MELO_KEY_PASSWORD: ${{ secrets.MELO_KEY_PASSWORD }}
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Collect signed builds
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Melo-release.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab Melo-release.aab
+          sha256sum Melo-release.apk Melo-release.aab > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Melo-Android-Expressive-${{ inputs.version_name }}
+          path: |
+            Melo-release.apk
+            Melo-release.aab
+            SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/melo-release.jks" android/app/google-services.json

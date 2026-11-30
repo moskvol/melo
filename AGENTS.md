@@ -24,3 +24,13 @@
 - Before production release manually test sign-in/OTP/2FA, two-account chat/Realtime, channels/private access, profiles, media, wallet, push and moderation on staging with authorized test accounts. Document failures/limitations.
 - Keep production main untouched until checks are complete. Preview branches and draft PRs must never deploy GitHub Pages; don't merge until approved and tested.
 - References: https://m3.material.io/ ; https://design.google/library/expressive-material-design-google-research ; https://github.com/material-foundation/material-color-utilities
+
+## Android — permanent requirements
+- Work on `android-edition`; preserve the existing web build, `/melo/` hash routes and Pages workflow. Native uses bundled Vite assets and root base path; never set `server.url` or allow remote WebView navigation.
+- App id `space.moskvol.melo`, name Melo, Russian interface, Capacitor 8, SDK 36, min SDK 24, JDK 21. Pin dependencies/lockfile. Never sync Capacitor while Gradle is running.
+- Supabase native auth storage must use the Keystore-backed AES-GCM adapter with no plaintext fallback. Disable backups. No private message SW/disk cache. Keep server RLS/MFA/ban/owner enforcement authoritative.
+- Native push uses FCM; web push remains separate. Bind tokens to verified live sessions, remove on signout, validate membership/blocks/bans/expiry before dispatch. Never fake google-services.json. Firebase service account exists only in Edge Function secrets.
+- Validate every deep link. Back closes overlays before navigation; restore Realtime without duplicating subscriptions, stop background animations/recording, respect system reduced motion and safe/IME insets. Request media and notification permissions on feature use.
+- Preserve logo/adaptive/monochrome icons and themed launch. Use existing Expressive components and semantic tokens. No invented calls, bots or mini apps.
+- Required: npm ci, npm run typecheck, npm test, npm run test:fcm, npm run build, npm run android:sync, Gradle assembleDebug. Verify native startup/insets/Back/IME/offline/resume on emulator; record actual evidence and exclusions in ANDROID_TEST_REPORT.md. Test auth/chat/admin/push on staging with permitted accounts before release.
+- Signing keys/passwords and Firebase configs are gitignored. Release APK/AAB must be explicitly signed; use protected GitHub Secrets. Never auto-merge, deploy Pages, publish a production release or claim physical-device/60 FPS verification without evidence.
